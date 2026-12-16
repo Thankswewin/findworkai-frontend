@@ -1,7 +1,6 @@
 // OpenRouter API Integration
-// Handles communication with multiple AI models
-
-const OPENROUTER_API_URL = 'https://openrouter.ai/api/v1/chat/completions'
+// Browser adapter for the authenticated server generation endpoint.
+// Legacy key arguments are ignored and are never serialized.
 
 export interface OpenRouterOptions {
   temperature?: number
@@ -12,62 +11,30 @@ export interface OpenRouterOptions {
   stream?: boolean
 }
 
+/**
+ * Compatibility adapter. The deployment selects its model on the server.
+ * Legacy model and key arguments are ignored. Options support temperature
+ * and max_tokens only. Provider output is returned as one complete response.
+ */
 export async function generateWithOpenRouter(
   prompt: string,
   model: string,
   apiKey: string,
   options: OpenRouterOptions = {}
 ): Promise<string> {
-  const defaultOptions: OpenRouterOptions = {
-    temperature: 0.7,
-    max_tokens: 4000,
-    top_p: 1,
-    frequency_penalty: 0,
-    presence_penalty: 0,
-    stream: false
+  const response = await fetch('/api/generate', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ prompt, options }),
+  })
+  const data = await response.json()
+  if (!response.ok) {
+    throw new Error(data.error || 'Generation is unavailable. Please try again later.')
   }
-
-  const finalOptions = { ...defaultOptions, ...options }
-
-  try {
-    const response = await fetch(OPENROUTER_API_URL, {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${apiKey}`,
-        'HTTP-Referer': window.location.origin,
-        'X-Title': 'FindWorkAI',
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify({
-        model,
-        messages: [
-          {
-            role: 'system',
-            content: 'You are an expert web developer and designer creating modern, beautiful websites.'
-          },
-          {
-            role: 'user',
-            content: prompt
-          }
-        ],
-        ...finalOptions
-      })
-    })
-
-    if (!response.ok) {
-      const error = await response.json()
-      throw new Error(error.error?.message || 'OpenRouter API error')
-    }
-
-    const data = await response.json()
-    return data.choices[0]?.message?.content || ''
-  } catch (error) {
-    console.error(`Error with model ${model}:`, error)
-    throw error
-  }
+  return data.content
 }
 
-// Helper function to select best model based on task
+// Legacy model suggestions for old UI. They do not control server generation.
 export function selectModelForTask(task: 'structure' | 'design' | 'code' | 'content' | 'optimization'): string {
   const modelMap = {
     structure: 'anthropic/claude-opus-4.1',      // Best for complex planning
@@ -80,38 +47,19 @@ export function selectModelForTask(task: 'structure' | 'design' | 'code' | 'cont
   return modelMap[task]
 }
 
-// Batch generate with multiple models for comparison
+/** @deprecated Model comparison is unavailable with the configured server model. */
 export async function generateWithMultipleModels(
   prompt: string,
   models: string[],
   apiKey: string,
   options?: OpenRouterOptions
 ): Promise<Map<string, string>> {
-  const results = new Map<string, string>()
-  
-  // Run models in parallel for speed
-  const promises = models.map(async (model) => {
-    try {
-      const result = await generateWithOpenRouter(prompt, model, apiKey, options)
-      return { model, result }
-    } catch (error) {
-      console.error(`Failed with model ${model}:`, error)
-      return { model, result: '' }
-    }
-  })
-  
-  const responses = await Promise.all(promises)
-  
-  responses.forEach(({ model, result }) => {
-    if (result) {
-      results.set(model, result)
-    }
-  })
-  
-  return results
+  // Retain the legacy call signature without submitting any of its arguments.
+  void [prompt, models, apiKey, options]
+  throw new Error('Model comparison is unavailable. Generation uses the workspace’s configured model.')
 }
 
-// Stream response for real-time generation
+/** @deprecated Compatibility callback receives the completed response once. */
 export async function streamFromOpenRouter(
   prompt: string,
   model: string,
@@ -119,62 +67,10 @@ export async function streamFromOpenRouter(
   onChunk: (chunk: string) => void,
   options: OpenRouterOptions = {}
 ): Promise<void> {
-  const response = await fetch(OPENROUTER_API_URL, {
-    method: 'POST',
-    headers: {
-      'Authorization': `Bearer ${apiKey}`,
-      'HTTP-Referer': window.location.origin,
-      'X-Title': 'FindWorkAI',
-      'Content-Type': 'application/json'
-    },
-    body: JSON.stringify({
-      model,
-      messages: [
-        {
-          role: 'user',
-          content: prompt
-        }
-      ],
-      ...options,
-      stream: true
-    })
-  })
-
-  if (!response.ok) {
-    throw new Error('Stream failed')
-  }
-
-  const reader = response.body?.getReader()
-  const decoder = new TextDecoder()
-
-  if (!reader) {
-    throw new Error('No reader available')
-  }
-
-  while (true) {
-    const { done, value } = await reader.read()
-    if (done) break
-
-    const chunk = decoder.decode(value)
-    const lines = chunk.split('\n')
-    
-    for (const line of lines) {
-      if (line.startsWith('data: ')) {
-        const data = line.slice(6)
-        if (data === '[DONE]') continue
-        
-        try {
-          const parsed = JSON.parse(data)
-          const content = parsed.choices[0]?.delta?.content
-          if (content) {
-            onChunk(content)
-          }
-        } catch (e) {
-          // Ignore parse errors
-        }
-      }
-    }
-  }
+  // The protected endpoint returns a complete response. No provider credentials
+  // or streaming connections are opened from the browser.
+  const content = await generateWithOpenRouter(prompt, model, apiKey, options)
+  onChunk(content)
 }
 
 // Model-specific prompt optimizations

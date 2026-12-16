@@ -27,9 +27,9 @@ interface BusinessCardProps {
     name: string
     category: string
     location: string
-    rating: number
-    totalReviews: number
-    hasWebsite: boolean
+    rating: number | null
+    totalReviews: number | null
+    hasWebsite: boolean | null
     website?: string
     phone?: string
     email?: string
@@ -78,6 +78,10 @@ export default function BusinessCard({
   }
 
   const opportunity = getOpportunityLabel(business.opportunityScore)
+  const ratingLabel = business.rating == null ? 'Rating not listed' : String(business.rating)
+  const reviewsLabel = business.totalReviews == null ? 'Review count not listed' : `${business.totalReviews} reviews`
+  const websiteStatus = business.website ? true : business.hasWebsite
+  const websiteLabel = websiteStatus === true ? 'Website listed' : websiteStatus === false ? 'No website reported' : 'Website not listed'
 
   if (viewMode === 'list') {
     return (
@@ -104,15 +108,15 @@ export default function BusinessCard({
                 </span>
                 <span className="flex items-center gap-1">
                   <Star className="h-4 w-4 fill-yellow-400 text-yellow-400" />
-                  {business.rating} ({business.totalReviews} reviews)
+                  {ratingLabel} ({reviewsLabel})
                 </span>
                 {business.hasWebsite ? (
                   <Badge variant="outline" className="text-green-600 border-green-600">
-                    Has Website
+                    {websiteLabel}
                   </Badge>
                 ) : (
                   <Badge variant="outline" className="text-orange-600 border-orange-600">
-                    No Website
+                    {websiteLabel}
                   </Badge>
                 )}
               </div>
@@ -216,18 +220,18 @@ export default function BusinessCard({
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-1">
               <Star className="h-4 w-4 fill-yellow-400 text-yellow-400" />
-              <span className="font-medium">{business.rating}</span>
-              <span className="text-sm text-gray-500">({business.totalReviews})</span>
+              <span className="font-medium">{ratingLabel}</span>
+              <span className="text-sm text-gray-500">({reviewsLabel})</span>
             </div>
             
             {business.hasWebsite ? (
               <Badge variant="outline" className="text-green-600 border-green-600">
                 <Globe className="h-3 w-3 mr-1" />
-                Website
+                {websiteLabel}
               </Badge>
             ) : (
               <Badge variant="outline" className="text-orange-600 border-orange-600">
-                No Website
+                {websiteLabel}
               </Badge>
             )}
           </div>

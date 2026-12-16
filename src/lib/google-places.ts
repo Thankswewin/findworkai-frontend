@@ -9,14 +9,14 @@ export interface Business {
   category: string
   location: string
   address?: string
-  rating: number
-  totalReviews: number
+  rating: number | null
+  totalReviews: number | null
   
   // Contact Information
   phone?: string
   email?: string
   website?: string
-  hasWebsite: boolean
+  hasWebsite: boolean | null
   
   // Business Details
   description?: string
@@ -140,13 +140,13 @@ export async function searchBusinesses(query: string, location: string): Promise
         // Backend returns 'business_category', we need 'category' for frontend
         category: b.business_category || b.category || b.business_type || 'Business',
         location: b.location || b.address || location,
-        rating: b.rating || 0,
-        totalReviews: b.total_reviews || b.totalReviews || 0,
-        hasWebsite: b.has_website || b.hasWebsite || false,
+        rating: b.rating ?? null,
+        totalReviews: b.total_reviews ?? b.totalReviews ?? null,
+        hasWebsite: b.website ? true : (b.has_website ?? b.hasWebsite ?? null),
         website: b.website,
         phone: b.phone,
         email: b.email,
-        opportunityScore: b.opportunity_score || Math.floor(Math.random() * 30) + 70
+        opportunityScore: b.opportunity_score ?? b.opportunityScore ?? undefined
       }))
     }
     
@@ -259,6 +259,3 @@ export async function nearbySearch(latitude: number, longitude: number, radius: 
     return []
   }
 }
-
-// Export types for use in other components
-export type { Business }

@@ -5,7 +5,7 @@ import { usePathname } from 'next/navigation'
 import Link from 'next/link'
 import {
   Search, Target, Send, Mail, Calendar, BarChart3, Brain,
-  Settings, LogOut, Menu, X, Home, Sparkles, Bell, User,
+  Settings, LogOut, Menu, X, Home, Sparkles, User,
   FileDown, Filter, Zap, ChevronDown, Users, FolderOpen
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -49,14 +49,12 @@ const mainNavigation: NavItem[] = [
     title: 'Your Content',
     href: '/dashboard/user-content',
     icon: FolderOpen,
-    badge: 'NEW',
     description: 'View your generated content'
   },
   {
     title: 'Lead Scoring',
     href: '/dashboard/leads',
     icon: Target,
-    badge: 'HOT',
     description: 'Score and prioritize leads'
   },
   {
@@ -75,7 +73,6 @@ const mainNavigation: NavItem[] = [
     title: 'Follow-ups',
     href: '/dashboard/followups',
     icon: Calendar,
-    badge: '3',
     description: 'Manage follow-up sequences'
   },
 ]
@@ -97,7 +94,6 @@ const analyticsNavigation: NavItem[] = [
     title: 'AI Agents',
     href: '/dashboard/ai-agents',
     icon: Sparkles,
-    badge: 'NEW',
     description: 'Autonomous builders'
   },
 ]
@@ -125,11 +121,10 @@ const toolsNavigation: NavItem[] = [
 
 const accountNavigation: NavItem[] = [
   {
-    title: 'Pricing Plans',
+    title: 'Availability',
     href: '/pricing',
     icon: Users,
-    description: 'View pricing and upgrade',
-    badge: 'PRO'
+    description: 'Check available features',
   },
 ]
 
@@ -141,10 +136,9 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
   const pathname = usePathname()
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const { user, isLoading, logout } = useAuth()
-  const [notifications] = useState(3) // TODO: Connect to real notifications API
 
   const isActive = (href: string) => {
-    return pathname === href || pathname?.startsWith(href + '/')
+    return pathname === href
   }
 
   // Combine all navigation items
@@ -154,7 +148,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
   if (isLoading) {
     return (
       <div className="flex h-screen bg-background">
-        <aside className="w-64 bg-card border-r">
+        <aside className="hidden lg:block w-64 bg-card border-r">
           <div className="p-6">
             <Skeleton className="h-8 w-32" />
           </div>
@@ -173,6 +167,19 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
           </main>
         </div>
       </div>
+    )
+  }
+
+  if (!user) {
+    return (
+      <main className="mx-auto max-w-xl px-6 py-20">
+        <h1 className="text-3xl font-semibold">Sign in to your account</h1>
+        <p className="mt-4 text-slate-600">Your account tools require an active session.</p>
+        <div className="mt-6 flex flex-wrap gap-4">
+          <Button asChild><Link href="/login">Sign in</Link></Button>
+          <Button variant="outline" asChild><Link href="/search">Explore sample workspace</Link></Button>
+        </div>
+      </main>
     )
   }
 
@@ -211,6 +218,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
               size="icon"
               className="lg:hidden"
               onClick={() => setSidebarOpen(false)}
+              aria-label="Close account menu"
             >
               <X className="h-5 w-5" />
             </Button>
@@ -227,6 +235,8 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
                   <Link
                     key={item.href}
                     href={item.href}
+                    onClick={() => setSidebarOpen(false)}
+                    aria-current={active ? 'page' : undefined}
                     className={`
                       flex items-center justify-between px-3 py-2 rounded-lg transition-colors
                       ${active 
@@ -281,12 +291,6 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
                     Settings
                   </Link>
                 </DropdownMenuItem>
-                <DropdownMenuItem asChild>
-                  <Link href="/dashboard/settings/billing">
-                    <Users className="mr-2 h-4 w-4" />
-                    Billing
-                  </Link>
-                </DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={logout}>
                   <LogOut className="mr-2 h-4 w-4" />
@@ -299,7 +303,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
       </aside>
 
       {/* Main content */}
-      <div className="flex-1 flex flex-col">
+      <div className="min-w-0 flex-1 flex flex-col">
         {/* Top bar */}
         <header className="h-16 border-b bg-card flex items-center justify-between px-6">
           <div className="flex items-center space-x-4">
@@ -308,6 +312,8 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
               size="icon"
               className="lg:hidden"
               onClick={() => setSidebarOpen(true)}
+              aria-label="Open account menu"
+              aria-expanded={sidebarOpen}
             >
               <Menu className="h-5 w-5" />
             </Button>
@@ -317,50 +323,9 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
           </div>
 
           <div className="flex items-center space-x-4">
-            {/* Notifications */}
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="icon" className="relative">
-                  <Bell className="h-5 w-5" />
-                  {notifications > 0 && (
-                    <span className="absolute -top-1 -right-1 h-5 w-5 rounded-full bg-red-500 text-white text-xs flex items-center justify-center">
-                      {notifications}
-                    </span>
-                  )}
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-80">
-                <DropdownMenuLabel>Notifications</DropdownMenuLabel>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem>
-                  <div className="flex flex-col space-y-1">
-                    <p className="text-sm font-medium">3 new hot leads found</p>
-                    <p className="text-xs text-muted-foreground">2 minutes ago</p>
-                  </div>
-                </DropdownMenuItem>
-                <DropdownMenuItem>
-                  <div className="flex flex-col space-y-1">
-                    <p className="text-sm font-medium">Campaign "Summer Sale" completed</p>
-                    <p className="text-xs text-muted-foreground">1 hour ago</p>
-                  </div>
-                </DropdownMenuItem>
-                <DropdownMenuItem>
-                  <div className="flex flex-col space-y-1">
-                    <p className="text-sm font-medium">Weekly report ready</p>
-                    <p className="text-xs text-muted-foreground">3 hours ago</p>
-                  </div>
-                </DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem className="text-center">
-                  <span className="text-sm text-primary">View all notifications</span>
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-
             {/* Quick actions */}
-            <Button size="sm" className="hidden sm:flex">
-              <Search className="mr-2 h-4 w-4" />
-              Quick Search
+            <Button size="sm" className="hidden sm:flex" asChild>
+              <Link href="/search"><Search className="mr-2 h-4 w-4" />Sample workspace</Link>
             </Button>
           </div>
         </header>

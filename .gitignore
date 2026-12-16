@@ -105,3 +105,6 @@ pids
 !.yarn/versions
 playwright-report/
 test-results/
+
+# Focused workspace browser evidence
+.workspace-test-results/

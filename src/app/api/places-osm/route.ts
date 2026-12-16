@@ -9,9 +9,9 @@ interface BusinessData {
   name: string
   category: string
   location: string
-  rating: number
-  totalReviews: number
-  hasWebsite: boolean
+  rating: number | null
+  totalReviews: number | null
+  hasWebsite: boolean | null
   website?: string
   phone?: string
   email?: string
@@ -119,20 +119,19 @@ export async function POST(request: NextRequest) {
           
           const address = addressParts.length > 0 ? addressParts.join(', ') : location
 
-          // Simulate some business data (OSM doesn't provide ratings/reviews)
-          const hasWebsite = !!tags.website || Math.random() > 0.6
-          const rating = 3 + Math.random() * 2 // Random rating between 3-5
-          const reviews = Math.floor(Math.random() * 300) + 10
+          // OSM does not provide ratings or review counts. A missing website
+          // tag means the website is unknown, not that the business lacks one.
+          const website = tags.website || tags['contact:website'] || undefined
 
           return {
             id: `osm-${element.id}`,
             name: tags.name,
             category: category.charAt(0).toUpperCase() + category.slice(1),
             location: address,
-            rating: Math.round(rating * 10) / 10,
-            totalReviews: reviews,
-            hasWebsite: hasWebsite,
-            website: tags.website || (hasWebsite ? `https://www.${tags.name.toLowerCase().replace(/\s+/g, '')}.com` : undefined),
+            rating: null,
+            totalReviews: null,
+            hasWebsite: website ? true : null,
+            website,
             phone: tags.phone || tags['contact:phone'] || undefined,
             email: tags.email || tags['contact:email'] || undefined,
             address: address,

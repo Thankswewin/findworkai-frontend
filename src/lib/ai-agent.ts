@@ -2,6 +2,7 @@
 // This agent automatically analyzes businesses and generates custom solutions
 
 import { Business } from './google-places'
+import { generateWithOpenRouter } from './openrouter'
 
 export interface AgentCapability {
   id: string
@@ -406,9 +407,9 @@ export class BusinessIntelligenceAgent {
 
   // Determine what to build based on analysis
   private async determineBuildPlan(context: AgentContext): Promise<{ actions: string[] }> {
-    const needsWebsite = !context.business.hasWebsite
-    const lowRating = context.business.rating < 4
-    const fewReviews = context.business.totalReviews < 50
+    const needsWebsite = context.business.hasWebsite === false
+    const lowRating = context.business.rating !== null && context.business.rating < 4
+    const fewReviews = context.business.totalReviews !== null && context.business.totalReviews < 50
     
     const actions: string[] = []
     
@@ -459,92 +460,13 @@ export class BusinessIntelligenceAgent {
     }
   }
 
-  // Call our backend API instead of OpenRouter directly!
+  // Provider access and credentials are confined to the authenticated server.
   private async callOpenAI(prompt: string): Promise<any> {
+    const content = await generateWithOpenRouter(prompt, this.model, '')
     try {
-      // Use our backend API which has the REAL AI service!
-      const backendUrl = process.env.NEXT_PUBLIC_API_URL || 'https://findworkai-backend-1.onrender.com/api/v1'
-      
-      console.log('🚀 Calling backend AI service at:', backendUrl)
-      
-      const response = await fetch(`${backendUrl}/ai-agent/generate`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          prompt: prompt,
-          temperature: 0.7,
-          max_tokens: 2000,
-          agent_name: 'Business Intelligence Agent',
-          tone: 'professional',
-          service_type: 'digital_transformation'
-        })
-      })
-
-      const data = await response.json()
-      
-      if (!response.ok) {
-        console.error('Backend API error:', data)
-        throw new Error(data.detail || 'AI generation failed')
-      }
-
-      // Extract the output from our backend response
-      const content = data.output || data.response || data
-      
-      console.log('✅ Received AI response from backend')
-      
-      // Try to parse as JSON if possible
-      try {
-        if (typeof content === 'string' && (content.includes('{') || content.includes('['))) {
-          return JSON.parse(content)
-        }
-        return content
-      } catch {
-        return content
-      }
-    } catch (error) {
-      console.error('❌ Backend API Error:', error)
-      console.log('⚠️ Using fallback response...')
-      
-      // Return a REAL error message, not fake data!
-      return this.getFallbackResponse(prompt)
-    }
-  }
-  
-  // Add honest fallback instead of fake AI
-  private getFallbackResponse(prompt: string): any {
-    // At least be honest about the failure!
-    const errorMessage = `
-I apologize, but I'm unable to generate a response at this moment due to a connection issue.
-
-Your request was: ${prompt.substring(0, 100)}...
-
-Possible reasons:
-1. The backend service is starting up (takes 30-60 seconds on free tier)
-2. API connection issue
-3. Service temporarily unavailable
-
-Please try again in a moment. If the issue persists, contact support.
-    `
-    
-    // Return appropriate fallback based on prompt type
-    if (prompt.includes('website')) {
-      return {
-        error: true,
-        message: errorMessage,
-        fallback: true,
-        suggestion: 'Try again to generate a real website with AI'
-      }
-    } else if (prompt.includes('campaign')) {
-      return {
-        error: true,
-        message: errorMessage,
-        fallback: true,
-        suggestion: 'Try again to generate a real marketing campaign'
-      }
-    } else {
-      return errorMessage
+      return JSON.parse(content)
+    } catch {
+      return content
     }
   }
 
