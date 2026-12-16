@@ -5,10 +5,17 @@
  */
 
 import { NextResponse, type NextRequest } from 'next/server'
+import { accountsConfigured } from '@/lib/account-availability'
+import { hasSameOrigin } from '@/lib/request-origin'
 
 export async function middleware(req: NextRequest) {
-  const res = NextResponse.next()
   const path = req.nextUrl.pathname
+  const accountRoute = ['/login', '/register', '/forgot-password', '/reset-password', '/dashboard'].some(
+    route => path === route || path.startsWith(route + '/')
+  )
+  const res = !accountsConfigured() && accountRoute
+    ? NextResponse.rewrite(new URL('/account-unavailable', req.url))
+    : NextResponse.next()
 
   // Add security headers
   // In development, allow frames for testing canvas mode
@@ -40,6 +47,15 @@ export async function middleware(req: NextRequest) {
   const isDevelopment = process.env.NODE_ENV === 'development'
   
   if (req.method !== 'GET' && req.method !== 'HEAD' && !isDevelopment) {
+    // The browser generation adapter uses an Origin check with its cookie
+    // authentication. Apply this only to the exact route, leaving other
+    // endpoints' existing CSRF policy unchanged.
+    if (path === '/api/generate') {
+      if (!hasSameOrigin(req)) {
+        return NextResponse.json({ error: 'Request origin is not allowed.' }, { status: 403 })
+      }
+      return res
+    }
     const csrfToken = req.headers.get('x-csrf-token')
     const shouldSkipCSRF = skipCSRFPaths.some(path => req.nextUrl.pathname.startsWith(path))
     

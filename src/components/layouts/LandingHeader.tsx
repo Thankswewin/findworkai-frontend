@@ -2,172 +2,81 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
-import { Button } from '@/components/ui/button'
-import {
-  Menu,
-  X,
-  Sparkles,
-  LogIn,
-  UserPlus,
-  CheckCircle,
-  ArrowRight
-} from 'lucide-react'
+import { usePathname } from 'next/navigation'
+import { ArrowUpRight, Menu, Sparkles } from 'lucide-react'
 import {
   Sheet,
   SheetContent,
+  SheetDescription,
   SheetHeader,
   SheetTitle,
   SheetTrigger,
 } from '@/components/ui/sheet'
 
 const navigation = [
-  { name: 'Features', href: '#features' },
-  { name: 'Pricing', href: '/pricing' },
-  { name: 'About', href: '#about' },
-  { name: 'Testimonials', href: '#testimonials' },
-  { name: 'Contact', href: '#contact' },
+  { name: 'How it works', href: '/#how-it-works' },
+  { name: 'Availability', href: '/pricing' },
+  { name: 'Contact', href: '/contact' },
 ]
+
+const focusStyle = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-4'
 
 export function LandingHeader() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+  const pathname = usePathname()
 
   return (
-    <>
-      {/* Desktop Header */}
-      <header className="hidden md:block">
-        <nav className="container mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex h-16 items-center justify-between">
-            {/* Logo */}
-            <div className="flex items-center gap-2">
-              <Link href="/" className="flex items-center gap-2">
-                <div className="p-2 rounded-lg bg-gradient-to-br from-blue-500 to-purple-600">
-                  <Sparkles className="h-5 w-5 text-white" />
-                </div>
-                <span className="text-xl font-bold bg-gradient-to-r from-blue-600 to-black bg-clip-text text-transparent">
-                  FindWorkAI
-                </span>
-              </Link>
-            </div>
+    <header className="border-b border-slate-200/80 bg-[#faf9f6] text-slate-900">
+      <div className="mx-auto flex min-h-20 max-w-7xl items-center justify-between gap-6 px-5 sm:px-8">
+        <Link href="/" aria-label="FindWorkAI home" className={`flex shrink-0 items-center gap-2.5 rounded-md ${focusStyle}`}>
+          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-600 text-white">
+            <Sparkles className="h-5 w-5" aria-hidden="true" />
+          </span>
+          <span className="text-xl font-semibold tracking-tight">FindWork<span className="text-blue-600">AI</span></span>
+        </Link>
 
-            {/* Navigation Links */}
-            <div className="flex items-center gap-8">
-              {navigation.map((item) => (
-                <Link
-                  key={item.name}
-                  href={item.href}
-                  className="text-gray-600 hover:text-gray-900 dark:text-gray-300 dark:hover:text-white transition-colors text-sm font-medium"
-                >
-                  {item.name}
-                </Link>
-              ))}
-            </div>
-
-            {/* CTA Buttons */}
-            <div className="flex items-center gap-4">
-              <Link href="/login">
-                <Button variant="ghost" size="sm" className="text-gray-600 hover:text-gray-900 dark:text-gray-300 dark:hover:text-white">
-                  <LogIn className="h-4 w-4 mr-2" />
-                  Sign In
-                </Button>
-              </Link>
-              <Link href="/register">
-                <Button size="sm" className="bg-gradient-to-r from-blue-600 to-black hover:from-blue-700 hover:to-gray-900">
-                  <UserPlus className="h-4 w-4 mr-2" />
-                  Start Free Trial
-                </Button>
-              </Link>
-            </div>
-          </div>
+        <nav aria-label="Main navigation" className="hidden items-center gap-7 md:flex">
+          {navigation.map((item) => (
+            <Link key={item.href} href={item.href} aria-current={pathname === item.href ? 'page' : undefined}
+              className={`rounded-sm py-3 text-sm font-medium transition-colors hover:text-blue-700 ${pathname === item.href ? 'text-blue-700' : 'text-slate-600'} ${focusStyle}`}>
+              {item.name}
+            </Link>
+          ))}
+          <Link href="/search" className={`inline-flex min-h-11 items-center gap-2 rounded-full bg-slate-900 px-5 text-sm font-medium text-white transition-colors hover:bg-blue-700 ${focusStyle}`}>
+            Explore workspace <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+          </Link>
         </nav>
-      </header>
 
-      {/* Mobile Header */}
-      <header className="md:hidden">
-        <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex h-16 items-center justify-between">
-            {/* Logo */}
-            <div className="flex items-center gap-2">
-              <Link href="/" className="flex items-center gap-2">
-                <div className="p-2 rounded-lg bg-gradient-to-br from-blue-500 to-purple-600">
-                  <Sparkles className="h-5 w-5 text-white" />
-                </div>
-                <span className="text-xl font-bold bg-gradient-to-r from-blue-600 to-black bg-clip-text text-transparent">
-                  FindWorkAI
-                </span>
-              </Link>
-            </div>
-
-            {/* Mobile Menu Button */}
-            <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
-              <SheetTrigger asChild>
-                <Button variant="ghost" size="icon">
-                  {mobileMenuOpen ? (
-                    <X className="h-5 w-5" />
-                  ) : (
-                    <Menu className="h-5 w-5" />
-                  )}
-                </Button>
-              </SheetTrigger>
-              <SheetContent side="right" className="w-80">
-                <SheetHeader>
-                  <SheetTitle>Menu</SheetTitle>
-                </SheetHeader>
-
-                <div className="mt-6 space-y-4">
-                  {/* Navigation Links */}
-                  {navigation.map((item) => (
-                    <Link
-                      key={item.name}
-                      href={item.href}
-                      onClick={() => setMobileMenuOpen(false)}
-                      className="block text-gray-600 hover:text-gray-900 dark:text-gray-300 dark:hover:text-white transition-colors text-base font-medium"
-                    >
-                      {item.name}
-                    </Link>
-                  ))}
-                </div>
-
-                <div className="mt-8 space-y-4">
-                  {/* Sign In Button */}
-                  <Link href="/login" onClick={() => setMobileMenuOpen(false)}>
-                    <Button variant="ghost" className="w-full justify-start">
-                      <LogIn className="h-4 w-4 mr-3" />
-                      Sign In
-                    </Button>
+        <div className="md:hidden">
+          <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
+            <SheetTrigger asChild>
+              <button type="button" aria-label="Open navigation menu" className={`flex h-11 w-11 items-center justify-center rounded-xl border border-slate-300 bg-white ${focusStyle}`}>
+                <Menu className="h-5 w-5" aria-hidden="true" />
+              </button>
+            </SheetTrigger>
+            <SheetContent side="right" className="w-[min(340px,90vw)] bg-[#faf9f6] text-slate-900">
+              <SheetHeader className="text-left">
+                <SheetTitle>FindWorkAI</SheetTitle>
+                <SheetDescription>Discover the product and explore the sample workspace.</SheetDescription>
+              </SheetHeader>
+              <nav aria-label="Mobile navigation" className="mt-8 flex flex-col gap-2">
+                {navigation.map((item) => (
+                  <Link key={item.href} href={item.href} onClick={() => setMobileMenuOpen(false)}
+                    aria-current={pathname === item.href ? 'page' : undefined}
+                    className={`rounded-lg px-3 py-3 font-medium hover:bg-white ${focusStyle}`}>
+                    {item.name}
                   </Link>
-
-                  {/* Sign Up Button */}
-                  <Link href="/register" onClick={() => setMobileMenuOpen(false)}>
-                    <Button className="w-full bg-gradient-to-r from-blue-600 to-black hover:from-blue-700 hover:to-gray-900">
-                      <UserPlus className="h-4 w-4 mr-3" />
-                      Start Free Trial
-                    </Button>
-                  </Link>
-                </div>
-
-                {/* Quick Features */}
-                <div className="mt-8 p-4 rounded-lg bg-gradient-to-br from-blue-50 to-purple-50 dark:from-blue-950 dark:to-purple-950">
-                  <h3 className="font-semibold mb-3 text-sm">Why Choose FindWorkAI?</h3>
-                  <ul className="space-y-2 text-sm text-gray-600 dark:text-gray-300">
-                    <li className="flex items-start gap-2">
-                      <CheckCircle className="h-4 w-4 text-green-500 mt-0.5 flex-shrink-0" />
-                      <span>AI-powered lead generation</span>
-                    </li>
-                    <li className="flex items-start gap-2">
-                      <CheckCircle className="h-4 w-4 text-green-500 mt-0.5 flex-shrink-0" />
-                      <span>Advanced business analytics</span>
-                    </li>
-                    <li className="flex items-start gap-2">
-                      <CheckCircle className="h-4 w-4 text-green-500 mt-0.5 flex-shrink-0" />
-                      <span>Automated outreach campaigns</span>
-                    </li>
-                  </ul>
-                </div>
-              </SheetContent>
-            </Sheet>
-          </div>
+                ))}
+                <Link href="/search" onClick={() => setMobileMenuOpen(false)}
+                  className={`mt-5 inline-flex min-h-12 items-center justify-between gap-2 rounded-xl bg-slate-900 px-4 font-medium text-white hover:bg-blue-700 ${focusStyle}`}>
+                  Explore workspace <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+                </Link>
+              </nav>
+              <p className="mt-6 text-sm leading-relaxed text-slate-600">Try the workflow with clearly labeled sample businesses. No account required.</p>
+            </SheetContent>
+          </Sheet>
         </div>
-      </header>
-    </>
+      </div>
+    </header>
   )
 }

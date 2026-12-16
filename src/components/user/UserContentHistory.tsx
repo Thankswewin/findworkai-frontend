@@ -744,7 +744,7 @@ export function UserContentHistory({ userId }: UserContentHistoryProps) {
           onDeploy={(artifact) => {
             toast.success('Deployed successfully!')
           }}
-          apiKey={process.env.NEXT_PUBLIC_OPENROUTER_API_KEY || ''}
+          apiKey=""
         />
       )}
     </div>
